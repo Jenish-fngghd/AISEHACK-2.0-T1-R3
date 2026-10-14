@@ -1,22 +1,109 @@
-<meta charset="utf-8">
-<h1>Three objects in one column &mdash; SAR-anchored kharif yield forecasting for Sokhda</h1>
-<p><b>AISEHack 2.0 &middot; Goa Grand Finale &middot; Midnight Check-in</b><br>Team T1 &middot; 966 farm plots &middot; 447.5 ha &middot; Sokhda, Vadodara, Gujarat &middot; kharif 2025</p>
-<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;padding:4pt;width:22%"><b>Domain</b></td><td style="border:1px solid #999;padding:4pt">Remote Sensing - Precision Agriculture / Crop Yield Forecasting</td></tr><tr><td style="border:1px solid #999;padding:4pt;width:22%"><b>Primary data</b></td><td style="border:1px solid #999;padding:4pt"><b>6 × Capella X-band HH SLC</b> (6 Jun · 19 Jun · 14 Aug · 13 Oct · 29 Oct · 12 Nov 2025) + 966-parcel cadastral boundaries</td></tr><tr><td style="border:1px solid #999;padding:4pt;width:22%"><b>Ancillary</b></td><td style="border:1px solid #999;padding:4pt">Sentinel-1 GRD/RTC via Microsoft Planetary Computer (anonymous STAC, 2016-2025) · Sentinel-2 L2A witness · ERA5-Land · MOAFW Crop Weather Watch + Gujarat DES · USDA FAS MY2025/26</td></tr><tr><td style="border:1px solid #999;padding:4pt;width:22%"><b>Ground truth</b></td><td style="border:1px solid #999;padding:4pt"><b>None exists for this village.</b> PMFBY village CCE yields are gated behind an officer login; no plot-level harvest record is public. Every validation below is an <i>external-consistency</i> test and is labelled as one.</td></tr></table>
-<h2>1 &middot; Proposed strategy &amp; technical novelty</h2>
-<p><b>Pipeline.</b></p>
-<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;padding:4pt;vertical-align:top"><b>1 · Radiometry</b><br>β⁰ = SF²·|z|², terrain-flattened to γ⁰. Squared scale factor, verified against the vendor's own NESZ.</td><td style="border:1px solid #999;padding:4pt;vertical-align:top"><b>2 · Parcel series</b><br>Per-plot γ⁰, 966 polygons × 6 dates. Negative-buffer ladder −5/−2/0 m, boundary-pixel audit.</td><td style="border:1px solid #999;padding:4pt;vertical-align:top"><b>3 · Health index</b><br>Five named parts: level, growth, uniformity, persistence, senescence. Fixed weights, nothing fitted.</td></tr><tr><td style="border:1px solid #999;padding:4pt;vertical-align:top"><b>4 · Crop map</b><br>Trajectory-shape labels, 5 classes. The <i>only</i> place the SAR touches the village total.</td><td style="border:1px solid #999;padding:4pt;vertical-align:top"><b>5 · Anchor × modifier</b><br>Level from a published statistic, ordering from the radar, conservation constraint applied.</td><td style="border:1px solid #999;padding:4pt;vertical-align:top"><b>6 · Product</b><br>Σ(yield × area) per plot, per 500 m zone, per crop, every row typed by epistemic object.</td></tr></table>
-<p><b>Cross-cutting:</b> ERA5-Land and MOAFW enter as <i>gates and corrections</i>, never as predictors: 29 Oct is excluded from level features on a measured wind/rain confound, and cotton completion is dated to the MOAFW report of 10 Nov 2025. A nine-year Sentinel-1 climatology tests the one assumption the Capella stack cannot reach. A 19-check defensibility harness, thresholds fixed <i>before</i> each run, wraps the whole pipeline</p>
-<h3>AI methodology, and why it is deliberately not a regressor</h3>
+<title>Final Report - Team GDHTM</title>
+<style>
+  @page { size: A4; margin: 10mm 11mm 9mm 11mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+         font-size: 6.7pt; line-height: 1.20; color: #14181d; background: #fff; margin: 0; }
+  .page { width: 188mm; height: 278mm; overflow: hidden; page-break-after: always; position: relative; }
+  .page:last-child { page-break-after: auto; }
+
+  h1 { font-size: 12pt; margin: 0 0 .6mm; letter-spacing: -.2px; }
+  h2 { font-size: 8.2pt; margin: 2.0mm 0 .9mm; padding-bottom: .6mm; text-transform: uppercase;
+       letter-spacing: .5px; border-bottom: 1.1pt solid #14181d; }
+  h3 { font-size: 7.4pt; margin: 1.4mm 0 .6mm; color: #0f3c2e; }
+  p  { margin: 0 0 .95mm; text-align: justify; }
+  ul { margin: 0 0 1.1mm; padding-left: 3.2mm; }
+  li { margin-bottom: .55mm; }
+  b, strong { color: #000; }
+  a { color: #0f3c2e; text-decoration: none; border-bottom: .4pt dotted #0f3c2e; }
+  .hl { background: #fdf3d8; padding: 0 .4mm; }
+  .mono { font-family: Consolas, monospace; font-size: 6.5pt; }
+  .muted { color: #5a646e; }
+
+  header { border-bottom: 2pt solid #14181d; padding-bottom: 1.3mm; margin-bottom: .8mm; }
+  .ttl-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 4mm; }
+  .badge { font-size: 6.4pt; text-align: right; line-height: 1.3; color: #5a646e; white-space: nowrap; }
+  .badge .team { font-size: 9.4pt; color: #14181d; letter-spacing: .3px; display: block; margin-bottom: .5mm; }
+  .meta { display: grid; grid-template-columns: 23mm 1fr; gap: .4mm 2mm; font-size: 6.7pt; margin-top: 1.1mm; }
+  .meta div:nth-child(odd) { color: #5a646e; text-transform: uppercase; font-size: 6.1pt;
+                             letter-spacing: .4px; padding-top: .3mm; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 6.35pt; margin: .8mm 0 1.3mm; }
+  th, td { border: .4pt solid #ccd2d8; padding: .6mm 1.1mm; text-align: left; vertical-align: top; }
+  th { background: #eef1f4; border-bottom: .9pt solid #8d979f; font-size: 6.2pt; text-align: center;
+       text-transform: uppercase; letter-spacing: .3px; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  th.n { text-align: center; }
+  tr.tot td { font-weight: 700; border-top: .9pt solid #8d979f; background: #f6f8f9; }
+
+  .flow { display: flex; align-items: stretch; gap: 1mm; margin: 1mm 0 1.3mm; }
+  .fb { flex: 1; border: .5pt solid #9aa4ac; border-top: 1.8pt solid #2f855a; padding: .9mm 1.1mm;
+        font-size: 6.1pt; line-height: 1.24; background: #fbfcfc; }
+  .fb b { display: block; font-size: 6.3pt; margin-bottom: .3mm; }
+  .fb.red { border-top-color: #c53030; }
+  .fb.grey { border-top-color: #4a5568; }
+  .arw { align-self: center; color: #8d979f; font-size: 8pt; }
+  .anc { border: .5pt dashed #9aa4ac; border-left: 2pt solid #b7791f; padding: .9mm 1.4mm;
+         font-size: 6.4pt; background: #fffdf7; margin-bottom: 1.3mm; }
+
+  .box { border: .5pt solid #9aa4ac; border-left: 2pt solid #14181d; padding: 1.1mm 1.5mm;
+         background: #f6f8f9; margin: 1mm 0; }
+  .eq { font-family: Consolas, monospace; font-size: 6.8pt; text-align: center; margin: 0 0 .5mm; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4.5mm; }
+  figure { margin: 0 0 .6mm; }
+  figure img { width: 51%; margin: 0 auto; display: block; border: .5pt solid #ccd2d8; }
+  figcaption { font-size: 6.1pt; color: #3d454d; margin-top: .6mm; line-height: 1.22; }
+  .fin { border-top: .8pt solid #ccd2d8; margin-top: 1.4mm;
+         padding-top: .9mm; font-size: 6.0pt; color: #5a646e; }
+  .pn { position: absolute; bottom: 0; right: 0; font-size: 6.0pt; color: #8d979f; }
+</style>
+
+<div class="page">
+  <header>
+    <div class="ttl-row">
+      <div>
+        <h1>SAR-anchored kharif yield forecasting for Sokhda village</h1>
+        <div class="muted" style="font-size:7.2pt">AISEHack 2.0 · Goa Grand Finale · Final Report</div>
+      </div>
+      <div class="badge"><b class="team">Team GDHTM</b>966 farm plots · 447.5 ha<br>Sokhda, Vadodara, Gujarat<br>kharif 2025</div>
+    </div>
+    <div class="meta">
+      <div>Domain</div><div>Remote Sensing - Precision Agriculture / Crop Yield Forecasting</div>
+      <div>Primary data</div><div><b>6 × Capella X-band HH SLC</b> (6 Jun · 19 Jun · 14 Aug · 13 Oct · 29 Oct · 12 Nov 2025) + 966-parcel cadastral boundaries</div>
+      <div>Ancillary</div><div>Sentinel-1 GRD/RTC via Microsoft Planetary Computer (anonymous STAC, 2016-2025) · Sentinel-2 L2A witness · ERA5-Land · MOAFW Crop Weather Watch + Gujarat DES · USDA FAS MY2025/26</div>
+      <div>Ground truth</div><div><b>None exists for this village.</b> PMFBY village CCE yields are gated behind an officer login; no plot-level harvest record is public. Every validation below is an <i>external-consistency</i> test and is labelled as one.</div>
+    </div>
+  </header>
+
+  <h2 id="s1">1 · Proposed strategy &amp; technical novelty</h2>
+
+  <div class="flow">
+    <div class="fb red"><b>1 · Radiometry</b>β⁰ = SF²·|z|², terrain-flattened to γ⁰. Squared scale factor, verified against the vendor's own NESZ.</div>
+    <div class="arw">▸</div>
+    <div class="fb"><b>2 · Parcel series</b>Per-plot γ⁰, 966 polygons × 6 dates. Negative-buffer ladder −5/−2/0 m, boundary-pixel audit.</div>
+    <div class="arw">▸</div>
+    <div class="fb"><b>3 · Health index</b>Five named parts: level, growth, uniformity, persistence, senescence. Fixed weights, nothing fitted.</div>
+    <div class="arw">▸</div>
+    <div class="fb grey"><b>4 · Crop map</b>Trajectory-shape labels, 5 classes. The <i>only</i> place the SAR touches the village total.</div>
+    <div class="arw">▸</div>
+    <div class="fb"><b>5 · Anchor × modifier</b>Level from a published statistic, ordering from the radar, conservation constraint applied.</div>
+    <div class="arw">▸</div>
+    <div class="fb red"><b>6 · Product</b>Σ(yield × area) per plot, per 500 m zone, per crop, every row typed by epistemic object.</div>
+  </div>
+  <div class="anc"><b>Cross-cutting:</b> ERA5-Land and MOAFW enter as <i>gates and corrections</i>, never as predictors: 29 Oct is excluded from level features on a measured wind/rain confound, and cotton completion is dated to the MOAFW report of 10 Nov 2025. A nine-year Sentinel-1 climatology tests the one assumption the Capella stack cannot reach. A 19-check defensibility harness, thresholds fixed <i>before</i> each run, wraps the whole pipeline.</div>
+
+  <h3>AI methodology, and why it is deliberately not a regressor</h3>
   <p>There is no harvest record for Sokhda, so a supervised yield regressor would be fitted against labels we invented ourselves, and its R² would measure our own consistency rather than the crop. The pipeline is instead an <b>unsupervised, physically parameterised feature construction</b> (five named backscatter descriptors, fixed weights, nothing fitted to an outcome) driving a <b>dasymetric anchor-plus-modifier estimator under a hard conservation constraint</b>, wrapped in an adversarial control harness. Every model with more free parameters than observations was killed on identifiability, not on taste (<a href="#s4">§4, Technical challenges &amp; pivots</a>).</p>
 
   <h3>Novel contribution: four twists, each with a control that could have fired</h3>
   <p><b id="n1">N1 · Epistemic typing of the output column.</b> Forecast, measurement and reconstruction are three different objects, and one undifferentiated tonnage silently mixes them. We type every row against the crop calendar and the acquisition window: <span class="hl">cotton (43% of area) is a genuine <b>forecast</b></span>, picking runs to January and ≈72% was still on the plant at our last scene; <span class="hl">groundnut (31%) is a near-complete <b>measurement</b></span>, its yield determined at physiological maturity in late October, inside our window; rice, maize and bajra (26%) are <b>retrospective reconstructions</b>, their seasons closed before the imagery. The forecast horizon is not uniform across the village, and we say where it is short and where it is long.</p>
 
-  <p><b id="n2">N2 · A conservation constraint that separates level from ordering by construction</b>, the brief's "plausibility constraint", enforced structurally rather than penalised in a loss:</p><table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #333;padding:6pt;background:#f4f6f7">
+  <p><b id="n2">N2 · A conservation constraint that separates level from ordering by construction</b>, the brief's "plausibility constraint", enforced structurally rather than penalised in a loss:</p>
+  <div class="box">
     <div class="eq">yield[plot] = <b>anchor</b>(crop) × <b>modifier</b>[plot],&nbsp; with&nbsp; area-weighted mean(modifier) ≡ 1.0 <i>within each crop</i></div>
     <div style="text-align:center;font-size:6.8pt">⇒ village total = Σ<sub>c</sub> anchor<sub>c</sub> × area<sub>c</sub>, <b>mathematically invariant to the imagery</b>, asserted to 3.3×10⁻¹⁶ across an 8-member leave-one-date-out ensemble.</div>
- </td></tr></table>
-  
+  </div>
   <p>The gain is auditability: the radar cannot smuggle a level in, so <b>the imagery's contribution reduces to two statements, the ordering of plots within a crop and which crop each plot is</b>, and each can be attacked separately. What we <i>inject</i> (the anchor; a literature prior YIELD_SPREAD = 0.30) is published rather than buried.</p>
 
   <p><b id="n3">N3 · A nine-year radar climatology, relative level without a label.</b> Absolute level needs a label and we have none; <i>relative</i> level needs a history, and Sentinel-1 has nine years over this village <b>on a single track</b>, so the look-side and incidence mixing that normally dominates multi-year SAR comparison is absent (checked, not assumed: the Oct-Nov window <i>is</i> mixed and was dropped). It tests our own assumption that 2025 was an ordinary year. Measured twice, farm pixels against non-farm pixels in the same AOI, the raw farm anomaly is <b>z = +1.20</b>, reading as "bright year, good season"; but the <b>non-farm control moved further, +1.39</b>, so the difference is <b>−0.16</b>. <span class="hl">The control reversed the naive reading.</span></p>
@@ -45,7 +132,7 @@
         <li><b>Crop calendars</b> (monsoon-onset sowing, groundnut maturity ≈135 DAS, cotton pickings 35/50/15%) come from MOAFW and published agronomy; <a href="#s5">§5</a> flags that we could not test them internally.</li>
         <li><b>Cotton is reported as lint</b> (≈34% of seed cotton), which is why 0.73 t/ha sits below the cereals. It leads on area, not on tonnage.</li>
       </ul>
-    
+    </div>
     <div>
       <h3 style="margin-top:.4mm">Known data-quality issues, and what we did</h3>
       <ul>
@@ -56,17 +143,17 @@
         <li><b>Selection bias, caught.</b> A clean 3.4 dB "drop" on both new dates was <b>+2.59 dB artefact</b> of picking stable targets in-sample. Rebuilt out-of-sample on four folds.</li>
         <li><b>Tiny parcels.</b> Median 69 pixels, 159 farms under 20 on the peak date; speckle alone puts ≈12% on a median farm's brightness before any modelling question. Propagated, not ignored.</li>
       </ul>
-    
-  
-  
+    </div>
+  </div>
+  <div class="pn">Page 1 of 2</div>
+</div>
 
-
-
+<div class="page">
   <h2 id="s3" style="margin-top:0">3 · Preliminary salient results</h2>
-  
-    <img src="results/figures/checkin_composite.png" width="640" alt="Four-panel result composite">
-    <p style="font-size:8pt"><i><b>A</b> the deliverable, coloured by epistemic object: 710.0 t over 447.5 ha (1.587 t/ha); solid vs hatched is final forecast against yield already in hand, and only cotton carries a large gap, because only cotton is still being picked. &nbsp;<b>B</b> <b>D1, the consistency check no other team can run</b>: Round 2's yield-to-date against Round 3's final forecast, per crop, against ratio bands written down before the forecast existed. Crops harvested before R2's last date reproduce (×1.04, ×1.00), cotton rises as a final must (×1.84), bajra falls because we corrected its anchor. &nbsp;<b>C</b> value of information per acquisition: one peak-canopy scene gets ρ = 0.857 of the shipped ordering, the fourth closes the gap; withhold 14 August and 77 of the 97 named farms change. &nbsp;<b>D</b> the re-flight test, same crop, sensor and day, a different realisation of speckle: 69% of the list survives against a 10% chance floor, and a third of the names do not.</i></p>
-  
+  <figure>
+    <img src="results/figures/checkin_composite.png" alt="Four-panel result composite">
+    <figcaption><b>A</b> the deliverable, coloured by epistemic object: 710.0 t over 447.5 ha (1.587 t/ha); solid vs hatched is final forecast against yield already in hand, and only cotton carries a large gap, because only cotton is still being picked. &nbsp;<b>B</b> <b>D1, the consistency check no other team can run</b>: Round 2's yield-to-date against Round 3's final forecast, per crop, against ratio bands written down before the forecast existed. Crops harvested before R2's last date reproduce (×1.04, ×1.00), cotton rises as a final must (×1.84), bajra falls because we corrected its anchor. &nbsp;<b>C</b> value of information per acquisition: one peak-canopy scene gets ρ = 0.857 of the shipped ordering, the fourth closes the gap; withhold 14 August and 77 of the 97 named farms change. &nbsp;<b>D</b> the re-flight test, same crop, sensor and day, a different realisation of speckle: 69% of the list survives against a 10% chance floor, and a third of the names do not.</figcaption>
+  </figure>
 
   <div class="cols">
     <div>
@@ -80,13 +167,13 @@
         <tr class="tot"><td>All · 966 plots</td><td class="n">447.5</td><td class="n">1.587</td><td class="n">710.0</td><td>three objects</td></tr>
       </table>
       <p><b>Sub-village product.</b> A fixed 500 m grid gives <b>46 zones</b> of ≥5 farms spanning health indices <b>36.6 to 76.3</b>, 39.7 points of variation hidden behind the single village row, each zone carrying its own uncertainty column.</p>
-    
+    </div>
     <div>
       <h3 style="margin-top:0">Validation note: what our held-out split actually is</h3>
       <p>No held-out <i>yields</i> exist for Sokhda at any date, so a predicted-vs-actual scatter would be a fabrication. We hold out the two things we can. <b>Space:</b> weights, rank transfer and the Sentinel-2 witness relationship refitted in one spatial half and applied to the other, <b>7 / 9 pass</b>, the two failures reported rather than deleted. <b>Time:</b> leave-one-date-out, whose control case has a known answer and aborts the run if it is not returned exactly.</p>
       <p>Uncertainty is reported as four separate terms, because conflating them is how a confidence number stops being one: sampling <b>5.8</b> health pts/farm · structural <b>0.028 t/ha</b> per farm and <b>0.0 t</b> at village level (zero <i>by construction</i>, <a href="#n2">N2</a>) · crop label, Monte Carlo over our own posterior, <b>40.7 t</b> · <b>anchor 385.2 t</b>, which dominates every other term combined. Label and anchor together put the village total in <b>[516, 904] t</b>. We publish no confidence level: conformal coverage is 1−α−β, and with no ground truth β is the same unknown wearing a different hat.</p>
-    
-  
+    </div>
+  </div>
 
   <h2 id="s4">4 · Technical challenges &amp; pivots</h2>
   <table>
@@ -99,32 +186,32 @@
     <tr><td><b>Dead Earth Engine credential</b></td><td><b>routed around</b></td><td>Microsoft's Planetary Computer serves Sentinel-1 RTC through an <b>anonymous</b> STAC endpoint, no account and no key. It replaced the blocked path and made three post-freeze experiments possible, the climatology among them.</td></tr>
   </table>
 
-  <h2 id="s5">5 · Final sprint roadmap: the next 10 hours</h2>
-  <p><b>The forecast is frozen at 710.0 t / 447.5 ha / 1.587 t/ha, and no task below moves it</b> - the shipped <span class="mono">submission.csv</span> is checksum-pinned and re-verified at the end of every block. What the next ten hours can still improve is everything around it: the resolution of the product, the honesty of its error bars, and how much can be independently re-derived from the repository alone. Each block pairs a verification task with the improvement it makes possible, and each carries an exit condition that can fail. With the number fixed in advance, an experiment can only report something true about the method; it cannot make the forecast look better.</p>
+  <h2 id="s5">5 · Future work</h2>
+  <p><b>The forecast is final at 710.0 t / 447.5 ha / 1.587 t/ha</b> - the shipped <span class="mono">submission.csv</span> is checksum-pinned, and every experiment run after the freeze re-verified that checksum on the way out. What follows is not work left undone, but the specific places where the method is bounded by something we did not have, each paired with what would remove the bound.</p>
   <div class="cols">
     <div>
       <table style="margin-top:0">
-        <tr><th style="width:15mm">Block</th><th>Task, improvement, and exit condition</th></tr>
-        <tr><td><b>H+0 → 2</b></td><td><b>Clean-clone reproduction.</b> Rebuild end-to-end from a fresh checkout on a second machine. <i>Improvement:</i> any non-determinism this exposes is pinned by an explicit seed rather than left to chance. Exit: byte-identical <span class="mono">submission.csv</span>, 12/12 regression, 19/19 defensibility, figures regenerated.</td></tr>
-        <tr><td><b>H+2 → 4</b></td><td><b>Submission-format dry run</b> against the host template: column names, units, plot-ID join, row count = 966. <i>Improvement:</i> if the template admits extra columns, we ship per-plot uncertainty and re-flight stability alongside yield instead of a bare number. Exit: a template-conformant file. In Round 2 a template caught a 1000× unit error every internal check had passed.</td></tr>
-        <tr><td><b>H+4 → 6</b></td><td><b>Anchor sensitivity sweep.</b> Re-run the village total across the published range of each crop anchor. <i>Improvement:</i> this converts our largest single uncertainty, <b>385.2 t</b>, from a stated assumption into a table a jury can read, without touching the shipped forecast. Exit: a per-crop sensitivity row for all five crops.</td></tr>
+        <tr><th style="width:26%">Direction</th><th>What it needs, and what it would buy</th></tr>
+        <tr><td><b>Absolute calibration from a labelled subset</b></td><td>A ranking method can rank; it cannot calibrate. Even a few dozen dated, plot-linked yields - PMFBY crop-cutting experiments, or farmer-reported harvest on a consenting sample - would convert the ordering into a calibration and <b>remove the anchor term, 385.2 t, which today dominates every other source of uncertainty combined</b>. This is the highest-value addition to the method, and it is an access problem, not a modelling one.</td></tr>
+        <tr><td><b>A radar-set relative level, not just a tested one</b></td><td>The nine-year single-track climatology currently <i>tests</i> the assumption that 2025 was ordinary; it does not set the level. Extending it across the district, with the non-farm control retained, would let the radar supply a year-on-year adjustment to a published anchor instead of accepting <span class="mono">adj = 1.00</span>. The control that reversed our own naive reading (+1.20 raw against a +1.39 landscape) is what makes this credible and what makes it hard.</td></tr>
+        <tr><td><b>Cadence, and the growth model it would unlock</b></td><td>Value-of-information showed the fourth acquisition was worth more than the first three, because senescence is a slope and does not exist until a second late date arrives. A denser stack, or any optical partner inside the June-September window the monsoon closed, would make SAFY runnable - it was killed on availability, not on performance, and its canopy proxy already ranks at ρ = 0.52 on cotton.</td></tr>
       </table>
-    
+    </div>
     <div>
       <table style="margin-top:0">
-        <tr><th style="width:15mm">Block</th><th>Task, improvement, and exit condition</th></tr>
-        <tr><td><b>H+6 → 8</b></td><td><b>Deliverable packaging and the sub-village product.</b> Per-plot CSV (966 rows: yield, production, health index, uncertainty, re-flight stability) plus the 46-zone summary. <i>Improvement:</i> the 97-farm attention list ships in <b>stability tiers</b>, not as a flat list, so a reader knows which names to act on first. Exit: privacy gate re-run, no owner names or linked survey numbers in any published file.</td></tr>
-        <tr><td><b>H+8 → 9</b></td><td><b>Documentation freeze and adversarial rehearsal.</b> Cross-reference sweep over the writeup, the research log (P3-14 → P3-23) and the finale deck. <i>Improvement:</i> every claim must trace to the script and table that produced it, and any claim that cannot is cut rather than softened. Exit: the four hardest questions we can ask ourselves, answered in under a minute each: your modifier contributes 0.0 t, so what did the radar do · your anchor is someone else's statistic · a third of your named farms are unstable · 29 Oct is in a flood.</td></tr>
-        <tr><td><b>H+9 → 10</b></td><td><b>Submission and handover.</b> This check-in as PDF, repository access, credential rotation, and a final secret-scan of everything published. <i>Improvement:</i> the repository is left in a state a stranger can run, the only durable form of a defensibility claim. Exit: one command reproduces the deliverable.</td></tr>
+        <tr><th style="width:26%">Direction</th><th>What it needs, and what it would buy</th></tr>
+        <tr><td><b>Polarimetry, to separate canopy from moisture</b></td><td>29 October brightened every crop, but by amounts ordered by canopy cover, +0.49 dB under cotton to +2.60 dB over bare bajra - which is why no scene-wide scalar removed it and the date was excluded from the level features. Dual-pol X-band separates surface from volume scattering directly, and would let a wet acquisition be corrected rather than discarded.</td></tr>
+        <tr><td><b>Closing the one claim we could not test</b></td><td>Our epistemic typing - forecast, measurement, reconstruction - rests on published crop calendars, and we could not verify it internally: the harvest-detection test we built for exactly that purpose failed its own control and was discarded rather than reported. A harvest detector validated against dated field observation would turn the strongest claim in this report from a sourced assumption into a measurement.</td></tr>
+        <tr><td><b>Scale-out, and an operational product</b></td><td>The representativeness test found Sokhda sits at an offset from its district, and we reported it as a flag rather than applying it; across 271 like-sized villages that flag becomes a correction. The deliverable is already shaped for it: a per-plot forecast, a 46-zone summary, and an attention list in <b>stability tiers</b>, so a reader knows which of the 97 names survive a re-flight.</td></tr>
       </table>
-    
-  
-  <p><b>Experiments still running:</b> none that can change a shipped number, by design. One scientific item stays open: we could <i>not</i> internally test our own harvest-timing claim, so the epistemic split still rests on published crop calendars.</p>
+    </div>
+  </div>
+  <p><b>What we would not change:</b> the freeze, and controls that abort rather than warn. Six of the ten post-freeze experiments died to criteria written down before they ran, and that is what makes the four survivors worth reading.</p>
 
-  <hr><p style="font-size:8pt">
+  <div class="fin">
     <b>Appendix.</b> Code: <span class="mono">github.com/Jenish-fngghd/AISEHACK-2.0-T1-R3</span> (private until the round closes; access on request). Vendor SLCs, derived rasters and any record carrying an owner name are excluded from the repository by policy. &nbsp;·&nbsp;
     <b>Data:</b> Capella Space X-band SLC (challenge issue) · Sentinel-1 GRD/RTC via Microsoft Planetary Computer STAC · Sentinel-2 L2A · ERA5-Land · MOAFW Crop Weather Watch Group weekly report, 10 Nov 2025 · Directorate of Economics &amp; Statistics, Gujarat · USDA FAS Cotton MY2025/26. &nbsp;·&nbsp;
     <b>References:</b> Attema &amp; Ulaby (1978), Water Cloud Model, <i>Radio Science</i> 13(2) · Duchemin et al. (2008), SAFY, <i>Int. J. Remote Sensing</i> 29(6) · Dawid &amp; Skene (1979), <i>Applied Statistics</i> 28(1) · Sharma &amp; Goyal (1999), cotton picking distribution · Angelopoulos &amp; Bates (2023), conformal prediction.
-  
-  
-
+  </div>
+  <div class="pn">Page 2 of 2</div>
+</div>
