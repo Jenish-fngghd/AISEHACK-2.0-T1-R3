@@ -255,7 +255,9 @@ Everything below is committed, so a reviewer can check the result without runnin
 
 - **Python 3.12**
 - The challenge data: `anrf-aise-hack-2-0-round-3-sar-crop-yield-forecasting/`, including
-  `Farm_boundaries_shp/` and `Village_Shp/`
+  `Farm_boundaries_shp/` and `Village_Shp/`. Not in this repo (about 3 GB, Capella SLC scenes):
+  download it from the [Kaggle competition page](https://www.kaggle.com/competitions/anrf-aise-hack-2-0-round-3-sar-crop-yield-forecasting/data)
+  and unzip it at the repo root, or point `AISE_DATA` at it.
 - Network access, but **only** for the post-freeze experiments that fetch Sentinel-1 and
   Sentinel-2. The main pipeline runs offline.
 - No account, key or token is required for anything in the main pipeline.
